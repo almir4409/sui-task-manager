@@ -1,0 +1,278 @@
+# Task Manager - Sui Move Final Project
+
+A decentralized task management and reward system built on the Sui blockchain. Users can create tasks, assign them to others, complete tasks to earn reward points, and level up based on their achievements.
+
+**Student**: Almir Dauti 
+**Course**: Sui Move Development  
+**Topic**: Topic 2 - Task Management & Reward System
+
+##  Overview
+
+This project implements a gamified task management system where:
+- Users can create tasks with custom reward points
+- Tasks can be assigned to specific users
+- Completing tasks awards points to users
+- Users automatically level up based on points earned
+- All actions emit events for transparency
+
+##  Features
+
+- ✅ **Task Creation**: Create tasks with titles, descriptions, and reward points
+- ✅ **Task Assignment**: Assign tasks to specific users
+- ✅ **Task Completion**: Complete tasks and earn points
+- ✅ **User Profiles**: Track statistics for each user
+- ✅ **Leveling System**: 5 levels based on points earned
+- ✅ **Event Emissions**: All major actions emit events
+- ✅ **Access Control**: Only authorized users can perform actions
+
+## 📁 Project Structure
+task_manager/
+├── sources/
+│   └── task_manager.move       # Main module implementation
+├── tests/
+│   └── task_manager_tests.move # Comprehensive unit tests (8 tests)
+├── Move.toml                   # Package configuration
+├── README.md                   # This documentation
+└── .gitignore                  # Git ignore file
+
+## 🎮 Leveling System
+
+Users level up automatically when reaching point thresholds:
+
+| Level | Points Required |
+|-------|----------------|
+| 1     | 0 - 99         |
+| 2     | 100 - 249      |
+| 3     | 250 - 499      |
+| 4     | 500 - 999      |
+| 5     | 1000+          |
+
+## 🔧 Functions
+
+### Core Functions
+
+#### `create_user_profile(ctx: &mut TxContext)`
+Creates a new user profile to track statistics.
+- Initializes with level 1, 0 points, 0 tasks completed
+- Transfers profile to the caller
+
+#### `create_task(title: String, description: String, reward_points: u64, ctx: &mut TxContext)`
+Creates a new task with specified details.
+- Sets creator as the caller
+- Starts with PENDING status
+- No assignee initially
+- Emits `TaskCreated` event
+
+#### `assign_task(task: &mut Task, assignee: address, ctx: &TxContext)`
+Assigns a task to a specific user.
+- **Requirements**: Only task creator can assign
+- Task must be in PENDING status
+- Task cannot already be assigned
+- Emits `TaskAssigned` event
+
+#### `complete_task(task: &mut Task, profile: &mut UserProfile, ctx: &TxContext)`
+Completes a task and awards points.
+- **Requirements**: Task must be PENDING
+- If assigned: only assignee can complete
+- If unassigned: only creator can complete
+- Awards reward points to user profile
+- Increments tasks completed counter
+- Checks for level up automatically
+- Emits `TaskCompleted` event
+- Emits `UserLeveledUp` event if leveled up
+
+### Getter Functions
+
+| Function | Returns | Description |
+|----------|---------|-------------|
+| `get_task_title(task)` | String | Task title |
+| `get_task_description(task)` | String | Task description |
+| `get_task_reward_points(task)` | u64 | Reward points for task |
+| `get_task_status(task)` | u8 | Task status (0=pending, 1=completed) |
+| `is_task_pending(task)` | bool | True if task is pending |
+| `is_task_completed(task)` | bool | True if task is completed |
+| `get_task_creator(task)` | address | Address of task creator |
+| `get_user_level(profile)` | u8 | User's current level |
+| `get_user_points(profile)` | u64 | Total points earned |
+| `get_user_tasks_completed(profile)` | u64 | Total tasks completed |
+
+## 📢 Events
+
+### TaskCreated
+Emitted when a new task is created.
+```move
+{
+    task_id: ID,
+    title: String,
+    creator: address,
+    reward_points: u64
+}
+```
+
+### TaskAssigned
+Emitted when a task is assigned to a user.
+```move
+{
+    task_id: ID,
+    assignee: address
+}
+```
+
+### TaskCompleted
+Emitted when a task is marked as complete.
+```move
+{
+    task_id: ID,
+    assignee: address,
+    points_awarded: u64
+}
+```
+
+### UserLeveledUp
+Emitted when a user reaches a new level.
+```move
+{
+    user: address,
+    new_level: u8,
+    total_points: u64
+}
+```
+
+## ❌ Error Codes
+
+| Code | Constant | Description |
+|------|----------|-------------|
+| 1 | `ETaskNotPending` | Task is not in pending status |
+| 2 | `ENotTaskCreator` | Caller is not the task creator |
+| 3 | `ETaskAlreadyAssigned` | Task is already assigned |
+| 4 | `ENotAssignee` | Caller is not the assigned user |
+
+## 🏗️ How to Build
+```bash
+sui move build
+```
+
+## 🧪 How to Test
+```bash
+sui move test
+```
+
+Expected output:
+Test result: OK. Total tests: 8; passed: 8; failed: 0
+
+### Test Coverage
+
+1. ✅ `test_create_user_profile` - Profile creation
+2. ✅ `test_create_task` - Task creation
+3. ✅ `test_assign_task` - Task assignment
+4. ✅ `test_complete_task_and_earn_points` - Task completion and points
+5. ✅ `test_level_up` - Leveling system
+6. ✅ `test_assign_task_fail_not_creator` - Authorization check
+7. ✅ `test_complete_task_twice_fails` - Duplicate completion prevention
+8. ✅ `test_complete_assigned_task_by_wrong_user` - Assignee validation
+
+## 🚀 How to Deploy
+
+### Prerequisites
+```bash
+# Make sure you have Sui CLI installed
+sui --version
+
+# Check your active address
+sui client active-address
+```
+
+### Deploy to Testnet
+```bash
+# Switch to testnet
+sui client switch --env testnet
+
+# Get some test SUI from faucet
+sui client faucet
+
+# Publish the package
+sui client publish --gas-budget 100000000
+```
+
+## 📦 Deployment Information
+
+**Package ID**: `0xbaf2728926540a62a4571527e60e5c8f283bc9560060167f73a8a9de7547630c`  
+**Transaction Digest**: `CbH9ruBJi4UouNyk4qHw9vzNS6wTWYxdxcsMRfh8crnv`  
+**Explorer Link**: https://suiscan.xyz/testnet/tx/CbH9ruBJi4UouNyk4qHw9vzNS6wTWYxdxcsMRfh8crnv
+
+**Publisher Object**: `0x3a74e116d2747a51c3e8d9bdf20a42433658b941ebccf32166ed6b0fe0b9931f`  
+**UpgradeCap Object**: `0x9d59dd5145a3e8bf535f367c79a0b61a0e079628b4327a53783dab008de28880`
+
+### Example Objects Created
+- **UserProfile Object**: `0x60421ffa85e37a5853abb84415ab992908c557f4a9538a2c45209ddd46f5ae79`
+  - [View on Explorer](https://suiscan.xyz/testnet/object/0x60421ffa85e37a5853abb84415ab992908c557f4a9538a2c45209ddd46f5ae79)
+  
+- **Task Object**: `0xfc51017004d8c82c236e75d722c84c3d792aa09b34f4f683f6bf77c8205824d3`
+  - [View on Explorer](https://suiscan.xyz/testnet/object/0xfc51017004d8c82c236e75d722c84c3d792aa09b34f4f683f6bf77c8205824d3)
+
+### Example Transactions
+- **Create Profile**: [D8uYdu7xo2acQEtYeEWW6xw9ipu5WRoKGTdbkRgMH5Vd](https://suiscan.xyz/testnet/tx/D8uYdu7xo2acQEtYeEWW6xw9ipu5WRoKGTdbkRgMH5Vd)
+- **Create Task**: [BeQNNjm969UTcKdCmy6gmiMbhdwd6u31QncZuiH1rUrj](https://suiscan.xyz/testnet/tx/BeQNNjm969UTcKdCmy6gmiMbhdwd6u31QncZuiH1rUrj)
+- **Complete Task & Level Up**: [Fgy2SE2qymwNygEqAZtPy3Z8r8aM2Z1GX1TddZix1GyM](https://suiscan.xyz/testnet/tx/Fgy2SE2qymwNygEqAZtPy3Z8r8aM2Z1GX1TddZix1GyM)
+
+
+## 💡 Usage Examples
+
+### Create a User Profile
+```bash
+sui client call \
+  --package <PACKAGE_ID> \
+  --module task_manager \
+  --function create_user_profile \
+  --gas-budget 10000000
+```
+
+### Create a Task
+```bash
+sui client call \
+  --package <PACKAGE_ID> \
+  --module task_manager \
+  --function create_task \
+  --args "Complete homework" "Math assignment chapter 5" 50 \
+  --gas-budget 10000000
+```
+
+### Assign a Task
+```bash
+sui client call \
+  --package <PACKAGE_ID> \
+  --module task_manager \
+  --function assign_task \
+  --args <TASK_OBJECT_ID> <ASSIGNEE_ADDRESS> \
+  --gas-budget 10000000
+```
+
+### Complete a Task
+```bash
+sui client call \
+  --package <PACKAGE_ID> \
+  --module task_manager \
+  --function complete_task \
+  --args <TASK_OBJECT_ID> <USER_PROFILE_OBJECT_ID> \
+  --gas-budget 10000000
+```
+
+## 🎓 What I Learned
+
+- Sui Move programming fundamentals
+- Object ownership models (owned objects)
+- Event emission and blockchain transparency
+- Access control patterns
+- Testing strategies for blockchain applications
+- Sui CLI and deployment process
+
+
+
+## 📚 Resources Used
+
+- [Sui Move Documentation](https://docs.sui.io/concepts/sui-move-concepts)
+- [Move Book](https://move-language.github.io/move/)
+- [Sui Examples Repository](https://github.com/MystenLabs/sui/tree/main/examples)
+- Class materials and homework solutions
+
+
